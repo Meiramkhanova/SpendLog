@@ -39,6 +39,8 @@ import com.adina.spendlog.ui.navigation.Routes
 import com.adina.spendlog.ui.viewmodel.AppViewModelProvider
 import com.adina.spendlog.ui.viewmodel.SpendLogViewModel
 import com.adina.spendlog.ui.viewmodel.TransactionFormViewModel
+import androidx.compose.material.icons.filled.CurrencyExchange
+import com.adina.spendlog.ui.viewmodel.RatesViewModel
 
 @Composable
 fun SpendLogApp(viewModel: SpendLogViewModel) {
@@ -84,6 +86,7 @@ fun SpendLogApp(viewModel: SpendLogViewModel) {
                         label = { Text("Overview") }
                     )
                     BottomItem(navController, currentRoute, Routes.Accounts, "Accounts", Icons.Filled.AccountBalanceWallet)
+                    BottomItem(navController, currentRoute, Routes.Rates, "Rates", Icons.Filled.CurrencyExchange)
                 }
             }
         }
@@ -115,6 +118,10 @@ fun SpendLogApp(viewModel: SpendLogViewModel) {
                     onSaveAccount = viewModel::saveAccount,
                     onDeleteAccount = viewModel::deleteAccount
                 )
+            }
+            composable(Routes.Rates) {
+                val ratesViewModel: RatesViewModel = viewModel(factory = AppViewModelProvider.Factory)
+                RatesScreen(viewModel = ratesViewModel)
             }
             composable(
                 route = Routes.TransactionDetail,

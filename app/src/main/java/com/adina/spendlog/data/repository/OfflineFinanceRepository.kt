@@ -185,11 +185,11 @@ class OfflineFinanceRepository(
         val day = 24L * 60 * 60 * 1000
 
         val demo = listOf(
-            demoDraft(card, TransactionKind.INCOME, "Salary", 45000.0, "стипендия за месяц", now - 5 * day),
-            demoDraft(card, TransactionKind.EXPENSE, "Food", 1800.0, "кофе с Алией после пары", now - day),
-            demoDraft(cash, TransactionKind.EXPENSE, "Transport", 400.0, "автобус до универа", now - 2 * day),
-            demoDraft(card, TransactionKind.EXPENSE, "Study", 3500.0, "распечатала конспекты", now - 3 * day),
-            demoDraft(card, TransactionKind.EXPENSE, "Fun", 5200.0, "кино в выходные", now - 6 * day)
+            demoDraft(card, TransactionKind.INCOME, "Salary", 45000.0, "Monthly scholarship", now - 5 * day),
+            demoDraft(card, TransactionKind.EXPENSE, "Food", 1800.0, "Coffee with Aliya after class", now - day),
+            demoDraft(cash, TransactionKind.EXPENSE, "Transport", 400.0, "Bus to university", now - 2 * day),
+            demoDraft(card, TransactionKind.EXPENSE, "Study", 3500.0, "Printed lecture notes", now - 3 * day),
+            demoDraft(card, TransactionKind.EXPENSE, "Fun", 5200.0, "Weekend movie", now - 6 * day)
         )
         val added = demo.count { saveTransaction(it) is OperationResult.Success }
         return if (added == 0) {

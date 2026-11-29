@@ -18,6 +18,9 @@ object AppViewModelProvider {
                 repository = spendLogApplication().container.financeRepository
             )
         }
+        initializer {
+            RatesViewModel(spendLogApplication().container.ratesRepository)
+        }
     }
 }
 

@@ -55,9 +55,9 @@ private object SeedCallback : RoomDatabase.Callback() {
 
         val txSql = "INSERT INTO transactions (accountId, kind, category, amount, note, timestampMillis) " +
             "VALUES (?, ?, ?, ?, ?, ?)"
-        db.execSQL(txSql, arrayOf<Any>(2, "Income", "Salary", 50000.0, "подработка за неделю", now - 4 * day))
-        db.execSQL(txSql, arrayOf<Any>(2, "Expense", "Food", 2200.0, "ланч в столовой", now - day))
-        db.execSQL(txSql, arrayOf<Any>(1, "Expense", "Transport", 600.0, "такси домой после лабы", now - 2 * day))
-        db.execSQL(txSql, arrayOf<Any>(2, "Expense", "Fun", 4500.0, "подарок подруге", now - 5 * day))
+        db.execSQL(txSql, arrayOf<Any>(2, "Income", "Salary", 50000.0, "Part-time job this week", now - 4 * day))
+        db.execSQL(txSql, arrayOf<Any>(2, "Expense", "Food", 2200.0, "Lunch at cafeteria", now - day))
+        db.execSQL(txSql, arrayOf<Any>(1, "Expense", "Transport", 600.0, "Taxi home after lab", now - 2 * day))
+        db.execSQL(txSql, arrayOf<Any>(2, "Expense", "Fun", 4500.0, "Gift for a friend", now - 5 * day))
     }
 }
