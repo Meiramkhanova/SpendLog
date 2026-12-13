@@ -32,6 +32,17 @@ class AuthViewModel(
     private val _form = MutableStateFlow(AuthFormState())
     val form: StateFlow<AuthFormState> = _form.asStateFlow()
 
+    private val _isGuest = MutableStateFlow(false)
+    val isGuest: StateFlow<Boolean> = _isGuest.asStateFlow()
+
+    fun continueAsGuest() {
+        _isGuest.value = true
+    }
+
+    fun clearGuest() {
+        _isGuest.value = false
+    }
+
     fun onEmailChange(value: String) {
         _form.update { it.copy(email = value, error = null) }
     }
@@ -49,6 +60,7 @@ class AuthViewModel(
     }
 
     fun logout() {
+        clearGuest()
         authRepository.logout()
     }
 

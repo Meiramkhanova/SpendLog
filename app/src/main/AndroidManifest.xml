@@ -3,11 +3,13 @@
 <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:name=".SpendLogApplication"
-        android:label="SpendLog">
+        android:label="SpendLog"
+        android:theme="@style/Theme.SpendLog">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/Theme.SpendLog">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

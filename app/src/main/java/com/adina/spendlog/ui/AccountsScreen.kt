@@ -36,6 +36,7 @@ fun AccountsScreen(
     uiState: SpendLogUiState,
     onSaveAccount: (AccountDraft) -> Unit,
     onDeleteAccount: (accountId: Int) -> Unit,
+    isAuthenticated: Boolean,
     modifier: Modifier = Modifier
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
@@ -67,17 +68,19 @@ fun AccountsScreen(
                 )
             }
         }
-        item(key = "add") {
-            Button(
-                onClick = {
-                    editingId = null
-                    showDialog = true
-                },
-                enabled = canAdd
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(if (canAdd) "Add account" else "Account limit reached")
+        if (isAuthenticated) {
+            item(key = "add") {
+                Button(
+                    onClick = {
+                        editingId = null
+                        showDialog = true
+                    },
+                    enabled = canAdd
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (canAdd) "Add account" else "Account limit reached")
+                }
             }
         }
 
@@ -98,7 +101,8 @@ fun AccountsScreen(
                         editingId = balance.account.id
                         showDialog = true
                     },
-                    onDelete = { pendingDeleteId = balance.account.id }
+                    onDelete = { pendingDeleteId = balance.account.id },
+                    showActions = isAuthenticated
                 )
             }
         }

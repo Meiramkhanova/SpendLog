@@ -40,6 +40,7 @@ fun BudgetCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onSetBudget: () -> Unit,
+    showActions: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val statusColor = budgetStatusColor(spend)
@@ -62,15 +63,17 @@ fun BudgetCard(
                 )
                 if (spend.hasBudget) {
                     StatusPill(text = budgetStatusLabel(spend), color = statusColor)
-                    IconButton(onClick = onEdit) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Edit ${spend.category} budget")
-                    }
-                    IconButton(onClick = onDelete) {
-                        Icon(
-                            Icons.Filled.DeleteOutline,
-                            contentDescription = "Delete ${spend.category} budget",
-                            tint = MaterialTheme.colorScheme.error
-                        )
+                    if (showActions) {
+                        IconButton(onClick = onEdit) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Edit ${spend.category} budget")
+                        }
+                        IconButton(onClick = onDelete) {
+                            Icon(
+                                Icons.Filled.DeleteOutline,
+                                contentDescription = "Delete ${spend.category} budget",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }
@@ -82,7 +85,9 @@ fun BudgetCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TextButton(onClick = onSetBudget) { Text("Set budget") }
+                if (showActions) {
+                    TextButton(onClick = onSetBudget) { Text("Set budget") }
+                }
             } else {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

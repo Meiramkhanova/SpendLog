@@ -6,8 +6,9 @@ object Routes {
     const val Transactions = "transactions"
     const val Overview = "overview"
     const val Accounts = "accounts"
-
     const val Rates = "rates"
+    const val Profile = "profile"
+
 
     const val TransactionIdArg = "transactionId"
     const val CategoryArg = "category"
@@ -21,5 +22,5 @@ object Routes {
     fun editTransaction(transactionId: Int): String = "transaction_form?$TransactionIdArg=$transactionId"
     fun categoryHistory(category: String): String = "category/${Uri.encode(category)}"
 
-    val bottomBarRoutes = setOf(Transactions, Overview, Accounts, Rates)
+    val bottomBarRoutes = setOf(Transactions, Overview, Accounts, Rates, Profile)
 }

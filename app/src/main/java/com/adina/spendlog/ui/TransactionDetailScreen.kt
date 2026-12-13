@@ -49,6 +49,7 @@ fun TransactionDetailScreen(
     onEdit: (transactionId: Int) -> Unit,
     onDelete: (transactionId: Int) -> Unit,
     onOpenCategory: (category: String) -> Unit,
+    isAuthenticated: Boolean,
     modifier: Modifier = Modifier
 ) {
     val transaction = uiState.transaction(transactionId)
@@ -63,7 +64,7 @@ fun TransactionDetailScreen(
                 }
             },
             actions = {
-                if (transaction != null) {
+                if (transaction != null && isAuthenticated) {
                     IconButton(onClick = { onEdit(transactionId) }) {
                         Icon(Icons.Filled.Edit, contentDescription = "Edit")
                     }
@@ -132,8 +133,10 @@ fun TransactionDetailScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("See all ${transaction.category} this month") }
                     }
-                    Button(onClick = { onEdit(transactionId) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Edit entry")
+                    if (isAuthenticated) {
+                        Button(onClick = { onEdit(transactionId) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Edit entry")
+                        }
                     }
                 }
             }

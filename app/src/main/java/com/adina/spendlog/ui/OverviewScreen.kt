@@ -41,6 +41,7 @@ fun OverviewScreen(
     onSaveBudget: (category: String, limit: Double, isNew: Boolean) -> Unit,
     onDeleteBudget: (category: String) -> Unit,
     onOpenCategory: (category: String) -> Unit,
+    isAuthenticated: Boolean,
     modifier: Modifier = Modifier
 ) {
     var showBudgetDialog by rememberSaveable { mutableStateOf(false) }
@@ -95,13 +96,15 @@ fun OverviewScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Budgets", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                FilledTonalButton(
-                    onClick = { openNewBudget() },
-                    enabled = uiState.categoriesWithoutBudget.isNotEmpty()
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Add budget")
+                if (isAuthenticated) {
+                    FilledTonalButton(
+                        onClick = { openNewBudget() },
+                        enabled = uiState.categoriesWithoutBudget.isNotEmpty()
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Add budget")
+                    }
                 }
             }
         }
@@ -113,7 +116,9 @@ fun OverviewScreen(
                     title = "No budgets yet",
                     message = "Set a monthly limit for a category and track how much is left."
                 ) {
-                    Button(onClick = { openNewBudget() }) { Text("Create first budget") }
+                    if (isAuthenticated) {
+                        Button(onClick = { openNewBudget() }) { Text("Create first budget") }
+                    }
                 }
             }
         } else {
@@ -128,7 +133,8 @@ fun OverviewScreen(
                         showBudgetDialog = true
                     },
                     onDelete = { pendingDelete = spend.category },
-                    onSetBudget = { openNewBudget(spend.category) }
+                    onSetBudget = { openNewBudget(spend.category) },
+                    showActions = isAuthenticated
                 )
             }
         }

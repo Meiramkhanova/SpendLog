@@ -25,6 +25,7 @@ fun AccountCard(
     transactionCount: Int,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    showActions: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val account = balance.account
@@ -38,15 +39,17 @@ fun AccountCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Filled.Edit, contentDescription = "Edit ${account.name}")
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Filled.DeleteOutline,
-                    contentDescription = "Delete ${account.name}",
-                    tint = MaterialTheme.colorScheme.error
-                )
+            if (showActions) {
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Edit ${account.name}")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Filled.DeleteOutline,
+                        contentDescription = "Delete ${account.name}",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(6.dp))

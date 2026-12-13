@@ -41,9 +41,18 @@ import com.adina.spendlog.ui.viewmodel.SpendLogViewModel
 import com.adina.spendlog.ui.viewmodel.TransactionFormViewModel
 import androidx.compose.material.icons.filled.CurrencyExchange
 import com.adina.spendlog.ui.viewmodel.RatesViewModel
+import com.adina.spendlog.ui.viewmodel.AuthViewModel
+import androidx.compose.material.icons.filled.Person
+
 
 @Composable
-fun SpendLogApp(viewModel: SpendLogViewModel) {
+fun SpendLogApp(
+    viewModel: SpendLogViewModel,
+    authViewModel: AuthViewModel
+) {
+    val user by authViewModel.user.collectAsStateWithLifecycle()
+    val isAuthenticated = user != null
+
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -87,6 +96,7 @@ fun SpendLogApp(viewModel: SpendLogViewModel) {
                     )
                     BottomItem(navController, currentRoute, Routes.Accounts, "Accounts", Icons.Filled.AccountBalanceWallet)
                     BottomItem(navController, currentRoute, Routes.Rates, "Rates", Icons.Filled.CurrencyExchange)
+                    BottomItem(navController, currentRoute, Routes.Profile, "Profile", Icons.Filled.Person)
                 }
             }
         }
@@ -99,29 +109,64 @@ fun SpendLogApp(viewModel: SpendLogViewModel) {
             composable(Routes.Transactions) {
                 TransactionsScreen(
                     uiState = uiState,
-                    onAddTransaction = { navController.navigate(Routes.newTransaction()) },
-                    onLoadDemo = viewModel::loadDemoMonth,
+                    onAddTransaction = {
+                    if (isAuthenticated) {
+                        navController.navigate(Routes.newTransaction())
+                    } else {
+                        viewModel.showMessage("Sign in to add entries")
+                    }
+                        },
+                    onLoadDemo = {
+                        if (isAuthenticated) {
+                            viewModel.loadDemoMonth()
+                        } else {
+                            viewModel.showMessage("Sign in to load demo data")
+                        }
+                    },
                     onOpenTransaction = { id -> navController.navigate(Routes.transactionDetail(id)) }
                 )
             }
             composable(Routes.Overview) {
                 OverviewScreen(
                     uiState = uiState,
-                    onSaveBudget = viewModel::saveBudget,
-                    onDeleteBudget = viewModel::deleteBudget,
-                    onOpenCategory = { category -> navController.navigate(Routes.categoryHistory(category)) }
+                    onSaveBudget = { category, limit, isNew ->
+                        if (isAuthenticated) viewModel.saveBudget(category, limit, isNew)
+                        else viewModel.showMessage("Sign in to manage budgets")
+                    },
+                    onDeleteBudget = { category ->
+                        if (isAuthenticated) viewModel.deleteBudget(category)
+                        else viewModel.showMessage("Sign in to manage budgets")
+                    },
+                    onOpenCategory = { category -> navController.navigate(Routes.categoryHistory(category)) },
+                    isAuthenticated = isAuthenticated
                 )
             }
             composable(Routes.Accounts) {
                 AccountsScreen(
                     uiState = uiState,
-                    onSaveAccount = viewModel::saveAccount,
-                    onDeleteAccount = viewModel::deleteAccount
+                    onSaveAccount = { draft ->
+                        if (isAuthenticated) viewModel.saveAccount(draft)
+                        else viewModel.showMessage("Sign in to manage accounts")
+                    },
+                    onDeleteAccount = { id ->
+                        if (isAuthenticated) viewModel.deleteAccount(id)
+                        else viewModel.showMessage("Sign in to manage accounts")
+                    },
+                    isAuthenticated = isAuthenticated
                 )
             }
             composable(Routes.Rates) {
                 val ratesViewModel: RatesViewModel = viewModel(factory = AppViewModelProvider.Factory)
                 RatesScreen(viewModel = ratesViewModel)
+            }
+            composable(Routes.Profile) {
+                ProfileScreen(
+                    email = user?.email,
+                    uid = user?.uid,
+                    isAuthenticated = isAuthenticated,
+                    onLogout = authViewModel::logout,
+                    onSignIn = authViewModel::clearGuest
+                )
             }
             composable(
                 route = Routes.TransactionDetail,
@@ -132,12 +177,23 @@ fun SpendLogApp(viewModel: SpendLogViewModel) {
                     transactionId = transactionId,
                     uiState = uiState,
                     onBack = { navController.popBackStack() },
-                    onEdit = { id -> navController.navigate(Routes.editTransaction(id)) },
-                    onDelete = { id ->
-                        viewModel.deleteTransaction(id)
-                        navController.popBackStack()
+                    onEdit = { id ->
+                        if (isAuthenticated) {
+                            navController.navigate(Routes.editTransaction(id))
+                        } else {
+                            viewModel.showMessage("Sign in to edit entries")
+                        }
                     },
-                    onOpenCategory = { category -> navController.navigate(Routes.categoryHistory(category)) }
+                    onDelete = { id ->
+                        if (isAuthenticated) {
+                            viewModel.deleteTransaction(id)
+                            navController.popBackStack()
+                        } else {
+                            viewModel.showMessage("Sign in to delete entries")
+                        }
+                    },
+                    onOpenCategory = { category -> navController.navigate(Routes.categoryHistory(category)) },
+                    isAuthenticated = isAuthenticated
                 )
             }
             composable(

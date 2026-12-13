@@ -88,5 +88,9 @@ fun AuthScreen(viewModel: AuthViewModel) {
                 )
             }
         }
+
+        TextButton(onClick = viewModel::continueAsGuest) {
+            Text("Continue as guest")
+        }
     }
 }
