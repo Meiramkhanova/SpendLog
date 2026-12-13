@@ -10,17 +10,13 @@ import com.adina.spendlog.model.Account
 import com.adina.spendlog.model.AccountDraft
 import com.adina.spendlog.model.AccountType
 import com.adina.spendlog.model.Budget
-import com.adina.spendlog.model.CardAccount
-import com.adina.spendlog.model.CashAccount
 import com.adina.spendlog.model.Categories
 import com.adina.spendlog.model.Expense
 import com.adina.spendlog.model.FinanceRules
 import com.adina.spendlog.model.OperationResult
 import com.adina.spendlog.model.Transaction
 import com.adina.spendlog.model.TransactionDraft
-import com.adina.spendlog.model.TransactionKind
 import com.adina.spendlog.model.formatMoney
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -173,38 +169,4 @@ class OfflineFinanceRepository(
         budgetDao.delete(budget)
         return OperationResult.Success("Budget for \"$category\" removed")
     }
-
-    override suspend fun loadDemoMonth(): OperationResult {
-        delay(1500)
-        val all = accountDao.getAll().map { it.toDomain() }
-        if (all.isEmpty()) return OperationResult.Error("Add an account first")
-
-        val cash = all.firstOrNull { it is CashAccount } ?: all.first()
-        val card = all.firstOrNull { it is CardAccount } ?: cash
-        val now = System.currentTimeMillis()
-        val day = 24L * 60 * 60 * 1000
-
-        val demo = listOf(
-            demoDraft(card, TransactionKind.INCOME, "Salary", 45000.0, "Monthly scholarship", now - 5 * day),
-            demoDraft(card, TransactionKind.EXPENSE, "Food", 1800.0, "Coffee with Aliya after class", now - day),
-            demoDraft(cash, TransactionKind.EXPENSE, "Transport", 400.0, "Bus to university", now - 2 * day),
-            demoDraft(card, TransactionKind.EXPENSE, "Study", 3500.0, "Printed lecture notes", now - 3 * day),
-            demoDraft(card, TransactionKind.EXPENSE, "Fun", 5200.0, "Weekend movie", now - 6 * day)
-        )
-        val added = demo.count { saveTransaction(it) is OperationResult.Success }
-        return if (added == 0) {
-            OperationResult.Error("Demo entries don't fit your current balances")
-        } else {
-            OperationResult.Success("Added $added demo entries")
-        }
-    }
-
-    private fun demoDraft(
-        account: Account,
-        kind: String,
-        category: String,
-        amount: Double,
-        note: String,
-        timestampMillis: Long
-    ) = TransactionDraft(null, kind, account.id, category, amount, note, timestampMillis)
 }

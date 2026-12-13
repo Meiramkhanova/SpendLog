@@ -3,24 +3,20 @@ package com.adina.spendlog.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,8 +37,8 @@ import com.adina.spendlog.ui.viewmodel.SpendLogUiState
 fun TransactionsScreen(
     uiState: SpendLogUiState,
     onAddTransaction: () -> Unit,
-    onLoadDemo: () -> Unit,
     onOpenTransaction: (transactionId: Int) -> Unit,
+    isAuthenticated: Boolean,
     modifier: Modifier = Modifier
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -74,14 +70,13 @@ fun TransactionsScreen(
                 Text("This month: +${formatMoney(uiState.monthIncome)} · −${formatMoney(uiState.monthExpense)}")
             }
         }
-        item(key = "actions") {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (isAuthenticated) {
+            item(key = "actions") {
                 Button(onClick = onAddTransaction) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Log entry")
                 }
-                DemoButton(isLoading = uiState.isLoadingDemo, onClick = onLoadDemo)
             }
         }
 
@@ -90,7 +85,11 @@ fun TransactionsScreen(
                 EmptyState(
                     icon = Icons.AutoMirrored.Filled.ReceiptLong,
                     title = "No entries yet",
-                    message = "Log what you spent or earned today, or load a demo month to try the app."
+                    message = if (isAuthenticated) {
+                        "Log what you spent or earned today."
+                    } else {
+                        "Sign in to add entries. You can still browse existing data as a guest."
+                    }
                 )
             }
         } else {
@@ -120,19 +119,6 @@ fun TransactionsScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DemoButton(isLoading: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = !isLoading) {
-        if (isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-        } else {
-            Icon(Icons.Filled.Download, contentDescription = null)
-        }
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(if (isLoading) "Loading…" else "Demo month")
     }
 }
 

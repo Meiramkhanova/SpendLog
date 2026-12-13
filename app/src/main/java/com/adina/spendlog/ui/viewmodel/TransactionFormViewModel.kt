@@ -3,6 +3,7 @@ package com.adina.spendlog.ui.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adina.spendlog.data.auth.AuthRepository
 import com.adina.spendlog.data.repository.FinanceRepository
 import com.adina.spendlog.model.AccountBalance
 import com.adina.spendlog.model.Categories
@@ -60,7 +61,8 @@ data class TransactionFormUiState(
 
 class TransactionFormViewModel(
     private val savedStateHandle: SavedStateHandle,
-    private val repository: FinanceRepository
+    private val repository: FinanceRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val transactionId: Int? =
@@ -139,6 +141,10 @@ class TransactionFormViewModel(
     fun save() {
         val state = uiState.value
         if (state.isSaving) return
+        if (authRepository.currentUser == null) {
+            status.update { it.copy(saveError = "Sign in to save entries") }
+            return
+        }
         status.update { it.copy(showErrors = true, saveError = null) }
         if (!state.isValid) return
 

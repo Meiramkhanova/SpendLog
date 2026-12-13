@@ -2,6 +2,7 @@ package com.adina.spendlog.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adina.spendlog.data.auth.AuthRepository
 import com.adina.spendlog.data.repository.FinanceRepository
 import com.adina.spendlog.model.AccountBalance
 import com.adina.spendlog.model.AccountDraft
@@ -40,7 +41,6 @@ data class SpendLogUiState(
     val monthExpense: Double = 0.0,
     val monthLabel: String = "",
     val daysLeftInMonth: Int = 0,
-    val isLoadingDemo: Boolean = false,
     val message: UserMessage? = null
 ) {
     val totalBalance: Double get() = balances.sumOf { it.balance }
@@ -57,11 +57,13 @@ data class SpendLogUiState(
 }
 
 private data class TransientState(
-    val isLoadingDemo: Boolean = false,
     val message: UserMessage? = null
 )
 
-class SpendLogViewModel(private val repository: FinanceRepository) : ViewModel() {
+class SpendLogViewModel(
+    private val repository: FinanceRepository,
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
     private val transient = MutableStateFlow(TransientState())
     private var lastDeleted: Transaction? = null
@@ -88,7 +90,6 @@ class SpendLogViewModel(private val repository: FinanceRepository) : ViewModel()
             monthExpense = monthTransactions.filterIsInstance<Expense>().sumOf { it.amount },
             monthLabel = FinanceRules.monthLabel(now),
             daysLeftInMonth = FinanceRules.daysLeftInMonth(now),
-            isLoadingDemo = state.isLoadingDemo,
             message = state.message
         )
     }.stateIn(
@@ -98,6 +99,7 @@ class SpendLogViewModel(private val repository: FinanceRepository) : ViewModel()
     )
 
     fun deleteTransaction(id: Int) {
+        if (!requireAuth("Sign in to delete entries")) return
         viewModelScope.launch {
             val transaction = repository.getTransaction(id)
             when (val result = repository.deleteTransaction(id)) {
@@ -111,35 +113,30 @@ class SpendLogViewModel(private val repository: FinanceRepository) : ViewModel()
     }
 
     fun undoDelete() {
+        if (!requireAuth("Sign in to restore entries")) return
         val transaction = lastDeleted ?: return
         lastDeleted = null
         viewModelScope.launch { show(repository.restoreTransaction(transaction)) }
     }
 
     fun saveAccount(draft: AccountDraft) {
+        if (!requireAuth("Sign in to manage accounts")) return
         viewModelScope.launch { show(repository.saveAccount(draft)) }
     }
 
     fun deleteAccount(id: Int) {
+        if (!requireAuth("Sign in to manage accounts")) return
         viewModelScope.launch { show(repository.deleteAccount(id)) }
     }
 
     fun saveBudget(category: String, monthlyLimit: Double, isNew: Boolean) {
+        if (!requireAuth("Sign in to manage budgets")) return
         viewModelScope.launch { show(repository.saveBudget(category, monthlyLimit, isNew)) }
     }
 
     fun deleteBudget(category: String) {
+        if (!requireAuth("Sign in to manage budgets")) return
         viewModelScope.launch { show(repository.deleteBudget(category)) }
-    }
-
-    fun loadDemoMonth() {
-        if (transient.value.isLoadingDemo) return
-        transient.update { it.copy(isLoadingDemo = true) }
-        viewModelScope.launch {
-            val result = repository.loadDemoMonth()
-            transient.update { it.copy(isLoadingDemo = false) }
-            show(result)
-        }
     }
 
     fun showMessage(text: String, actionLabel: String? = null) {
@@ -148,6 +145,12 @@ class SpendLogViewModel(private val repository: FinanceRepository) : ViewModel()
 
     fun consumeMessage(id: Long) {
         transient.update { if (it.message?.id == id) it.copy(message = null) else it }
+    }
+
+    private fun requireAuth(message: String): Boolean {
+        if (authRepository.currentUser != null) return true
+        showMessage(message)
+        return false
     }
 
     private fun show(result: OperationResult) {

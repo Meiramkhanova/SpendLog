@@ -10,12 +10,18 @@ import com.adina.spendlog.SpendLogApplication
 object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer {
-            SpendLogViewModel(spendLogApplication().container.financeRepository)
+            val container = spendLogApplication().container
+            SpendLogViewModel(
+                repository = container.financeRepository,
+                authRepository = container.authRepository
+            )
         }
         initializer {
+            val container = spendLogApplication().container
             TransactionFormViewModel(
                 savedStateHandle = createSavedStateHandle(),
-                repository = spendLogApplication().container.financeRepository
+                repository = container.financeRepository,
+                authRepository = container.authRepository
             )
         }
         initializer {

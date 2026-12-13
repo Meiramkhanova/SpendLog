@@ -109,33 +109,19 @@ fun SpendLogApp(
             composable(Routes.Transactions) {
                 TransactionsScreen(
                     uiState = uiState,
-                    onAddTransaction = {
-                    if (isAuthenticated) {
-                        navController.navigate(Routes.newTransaction())
-                    } else {
-                        viewModel.showMessage("Sign in to add entries")
-                    }
-                        },
-                    onLoadDemo = {
-                        if (isAuthenticated) {
-                            viewModel.loadDemoMonth()
-                        } else {
-                            viewModel.showMessage("Sign in to load demo data")
-                        }
-                    },
-                    onOpenTransaction = { id -> navController.navigate(Routes.transactionDetail(id)) }
+                    onAddTransaction = { navController.navigate(Routes.newTransaction()) },
+                    onOpenTransaction = { id -> navController.navigate(Routes.transactionDetail(id)) },
+                    isAuthenticated = isAuthenticated
                 )
             }
             composable(Routes.Overview) {
                 OverviewScreen(
                     uiState = uiState,
                     onSaveBudget = { category, limit, isNew ->
-                        if (isAuthenticated) viewModel.saveBudget(category, limit, isNew)
-                        else viewModel.showMessage("Sign in to manage budgets")
+                        viewModel.saveBudget(category, limit, isNew)
                     },
                     onDeleteBudget = { category ->
-                        if (isAuthenticated) viewModel.deleteBudget(category)
-                        else viewModel.showMessage("Sign in to manage budgets")
+                        viewModel.deleteBudget(category)
                     },
                     onOpenCategory = { category -> navController.navigate(Routes.categoryHistory(category)) },
                     isAuthenticated = isAuthenticated
@@ -144,14 +130,8 @@ fun SpendLogApp(
             composable(Routes.Accounts) {
                 AccountsScreen(
                     uiState = uiState,
-                    onSaveAccount = { draft ->
-                        if (isAuthenticated) viewModel.saveAccount(draft)
-                        else viewModel.showMessage("Sign in to manage accounts")
-                    },
-                    onDeleteAccount = { id ->
-                        if (isAuthenticated) viewModel.deleteAccount(id)
-                        else viewModel.showMessage("Sign in to manage accounts")
-                    },
+                    onSaveAccount = { draft -> viewModel.saveAccount(draft) },
+                    onDeleteAccount = { id -> viewModel.deleteAccount(id) },
                     isAuthenticated = isAuthenticated
                 )
             }
@@ -185,12 +165,8 @@ fun SpendLogApp(
                         }
                     },
                     onDelete = { id ->
-                        if (isAuthenticated) {
-                            viewModel.deleteTransaction(id)
-                            navController.popBackStack()
-                        } else {
-                            viewModel.showMessage("Sign in to delete entries")
-                        }
+                        viewModel.deleteTransaction(id)
+                        if (isAuthenticated) navController.popBackStack()
                     },
                     onOpenCategory = { category -> navController.navigate(Routes.categoryHistory(category)) },
                     isAuthenticated = isAuthenticated

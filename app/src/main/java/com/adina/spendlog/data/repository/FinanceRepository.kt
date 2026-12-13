@@ -24,6 +24,4 @@ interface FinanceRepository {
 
     suspend fun saveBudget(category: String, monthlyLimit: Double, isNew: Boolean): OperationResult
     suspend fun deleteBudget(category: String): OperationResult
-
-    suspend fun loadDemoMonth(): OperationResult
 }

@@ -9,7 +9,7 @@ Keep a money diary on device: wallets, transactions, budgets, and KZT exchange r
 ## Features
 
 ### Core finance (midterm +)
-1. **Entries** — search / filter; add, edit, delete; undo on delete.
+1. **Entries** — search / filter; add, edit, delete; undo on delete (authenticated).
 2. **Overview** — month summary, 6-month history, category budgets.
 3. **Accounts** — Cash / Card / Savings; CRUD with money rules.
 4. **Room** — accounts, transactions, budgets; UI via `Flow`.
