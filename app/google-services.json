@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1012665489052",
+    "project_id": "spendlog-de86b",
+    "storage_bucket": "spendlog-de86b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1012665489052:android:376b3a85908a3686407f59",
+        "android_client_info": {
+          "package_name": "com.adina.spendlog"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTwkNp3vIZieG4rmK4vQPJec2QECbfLfA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

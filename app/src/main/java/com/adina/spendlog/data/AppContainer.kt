@@ -8,6 +8,7 @@ import com.adina.spendlog.data.remote.RatesApi
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import com.adina.spendlog.data.repository.RatesRepository
+import com.adina.spendlog.data.auth.AuthRepository
 
 class AppContainer(context: Context) {
 
@@ -27,4 +28,5 @@ class AppContainer(context: Context) {
 
     val ratesRepository = RatesRepository(ratesApi)
 
+    val authRepository = AuthRepository()
 }

@@ -21,6 +21,9 @@ object AppViewModelProvider {
         initializer {
             RatesViewModel(spendLogApplication().container.ratesRepository)
         }
+        initializer {
+            AuthViewModel(spendLogApplication().container.authRepository)
+        }
     }
 }
 
