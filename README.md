@@ -1,133 +1,98 @@
-# SpendLog — personal expense & income tracker (Task 3)
+# SpendLog — End-term (Kotlin + Jetpack Compose)
 
-An Android finance app built with Kotlin and Jetpack Compose.
-You log what you spent or earned together with a short note about what you did,
-track wallets (Cash / Card / Savings), set monthly category budgets and see
-6-month history.
-
-Continues earlier homework ideas (polymorphism, sealed results, rules, async
-load, Navigation + StateFlow) and adds **Room local storage**, full **CRUD**,
-form validation, empty states and an advanced feature: **monthly budgets +
-undo on delete**.
+Personal expense & income tracker with **Firebase Authentication**, **Guest / Authenticated roles**, **Retrofit + Room offline cache** for exchange rates, **WorkManager** background sync, and **notifications**.
 
 ## Purpose
 
-SpendLog helps one person keep a personal money diary without a spreadsheet:
-see total balance, this month’s income vs expenses, which categories are near
-or over budget, and restore a deleted entry with Undo.
+Keep a money diary on device: wallets, transactions, budgets, and KZT exchange rates — with offline access to cached rates and role-based editing.
 
 ## Features
 
-1. **Entries** — search by note/category, filter Expense / Income; add, open,
-   edit and delete transactions; LazyColumn with stable keys; Demo month
-   async load.
-2. **Overview** — this month’s summary, last 6 months chart, monthly budgets
-   with progress / near-limit / over-budget, category history screen.
-3. **Accounts** — Cash, Card (with credit limit) and Savings; add / edit /
-   delete (delete blocked if the account still has entries); max 8 accounts.
-4. **Rules kept from earlier work** — Cash and Savings cannot go negative;
-   Card can go down to minus its credit limit; `OperationResult` for success /
-   error / not found.
-5. **Persistence** — Room database; data survives app restart and configuration
-   changes; UI updates automatically via Room `Flow`.
+### Core finance (midterm +)
+1. **Entries** — search / filter; add, edit, delete; undo on delete.
+2. **Overview** — month summary, 6-month history, category budgets.
+3. **Accounts** — Cash / Card / Savings; CRUD with money rules.
+4. **Room** — accounts, transactions, budgets; UI via `Flow`.
 
-## Screens (Navigation Compose)
+### End-term
+5. **Auth (Firebase)** — sign-up, sign-in, logout; session survives restart.
+6. **Roles**
+   - **Guest** — browse Entries / Overview / Accounts / Rates (read-only); no add/edit/delete.
+   - **Authenticated** — full CRUD.
+7. **Profile** — remote Firebase `email` + `uid`; logout or sign-in from guest.
+8. **Rates (Retrofit)** — live FX vs KZT; cached in Room; Refresh; offline shows last cache.
+9. **Migration** — Room DB v1 → v2 adds `rates` table without wiping finance data.
+10. **WorkManager** — daily rates sync when network is available (`RatesSyncWorker`).
+11. **Notifications** — channel `rates_sync`; `POST_NOTIFICATIONS` requested on Android 13+.
 
-| Route | Screen | Role |
-|---|---|---|
-| `transactions` | Entries | List / search / filter / add / demo load |
-| `overview` | Overview | Month stats, 6-month history, budgets CRUD |
-| `accounts` | Accounts | Wallets CRUD |
-| `transaction/{id}` | Entry detail | Full info, edit, delete with confirm |
-| `transaction_form?…` | New / edit entry | Validated form (SavedStateHandle) |
-| `category/{category}` | Category history | This month’s expenses in one category |
+## How to test roles
 
-Bottom navigation switches the three main tabs and restores scroll / saved
-state. Detail, form and category history hide the bottom bar.
+1. **Continue as guest** → open Accounts / Overview → no Add/Edit/Delete.
+2. Profile → **Sign in** / create account.
+3. Full CRUD works; Profile shows email + uid.
+4. Kill app → reopen → still signed in.
+5. **Log out** → auth screen again.
+
+## How to test rates + offline
+
+1. Open **Rates** with internet → list appears; tap **Refresh**.
+2. Enable airplane mode → reopen Rates → previous rates still shown.
+3. (Optional) After a successful background sync you may see notification *Exchange rates updated* (daily; needs notification permission).
+
+## Firebase setup
+
+1. Firebase project with Android app `com.adina.spendlog`.
+2. `app/google-services.json` present.
+3. Authentication → Email/Password enabled.
 
 ## Architecture
 
 ```
-UI (Compose screens + reusable components)
-        ↑ collectAsStateWithLifecycle / callbacks
-SpendLogViewModel + TransactionFormViewModel  ←  StateFlow
-        ↓
-FinanceRepository (OfflineFinanceRepository)
-        ↓
-Room (Account / Transaction / Budget entities + DAOs)
+UI (Compose)
+  → ViewModels (StateFlow, collectAsStateWithLifecycle)
+    → Repositories
+      → Room (local)  |  Retrofit / Firebase (remote)
+WorkManager → RatesRepository.refresh() → Notification
 ```
 
-- **UI** only renders state and fires events (state hoisting via callbacks).
-- **ViewModels** talk to the repository; form fields live in `SavedStateHandle`.
-- **Repository** applies money rules and returns `OperationResult`.
-- **Room** is the single source of truth; DAOs expose `Flow`.
+- **MVVM + Repository**; manual DI: `SpendLogApplication` → `AppContainer` → ViewModel factory.
+- Network DTO (`ExchangeRatesResponse`) → `RateEntity` → domain `Rate`.
+- Finance: Entity ↔ domain via `Mappers.kt`.
 
-Manual DI: `SpendLogApplication` → `AppContainer` → ViewModel factory.
+## Screens
 
-### `remember` / `rememberSaveable` / `ViewModel` / Room
-
-| Mechanism | Example in this app | Survives rotation? | Survives process death? |
-|---|---|---|---|
-| `remember` | Temporary UI flags | No | No |
-| `rememberSaveable` | Search query, kind filter, dialog open | Yes | Yes (`Bundle`) |
-| `ViewModel` + `StateFlow` | Lists, balances, budgets, snackbar | Yes (retained) | Reloaded from Room |
-| Room DB | Accounts, transactions, budgets | Yes | Yes (on disk) |
+| Route | Screen |
+|---|---|
+| auth | Sign in / Sign up / Continue as guest |
+| `transactions` | Entries |
+| `overview` | Overview + budgets |
+| `accounts` | Wallets |
+| `rates` | Exchange rates (cached) |
+| `profile` | User info / guest CTA |
+| `transaction/{id}` | Detail |
+| `transaction_form` | New / edit entry |
+| `category/{category}` | Category history |
 
 ## Tech stack
 
-- Kotlin, Jetpack Compose, Material 3
-- Navigation Compose
-- `ViewModel` + `StateFlow` + `collectAsStateWithLifecycle`
-- Room + KSP
-- kotlinx.coroutines
-- Gradle 9.6 / AGP 9.4 / compileSdk 37 / minSdk 26
+- Kotlin, Jetpack Compose, Material 3, Navigation
+- ViewModel, StateFlow, Coroutines, Flow
+- Room + KSP (schema export + Migration 1→2)
+- Retrofit + Gson
+- Firebase Auth
+- WorkManager
+- Gradle / AGP — see project files; JDK 17
 
 ## How to run
 
-1. Open this folder in **Android Studio** (`File → Open`).
-2. Wait for **Gradle Sync**.
-3. Start an emulator or connect a phone with USB debugging.
-4. Run the `app` configuration (**Run ▶**).
+1. Open folder in **Android Studio** → Gradle Sync.
+2. Emulator or device → Run `app`.
+3. Allow notifications when prompted (Android 13+).
 
 ```bash
-# Windows terminal
 gradlew.bat assembleDebug
 gradlew.bat installDebug
 ```
-
-If Gradle fails on JDK version, keep JDK 17. This project pins
-`org.gradle.java.home` in `gradle.properties` when a local JDK 17 path is set;
-adjust or remove that line for your machine.
-
-## Screenshots
-
-### Additional feature — monthly budgets
-
-Overview with over-budget alert (Food over limit, 6-month history, badge on tab):
-
-![Over budget](screenshots/overviewOverConsumption.jpeg)
-
-Category history (month spend vs budget + entries for Transport):
-
-![Category history](screenshots/categoryHistory.jpeg)
-
-Entry details with linked category budget:
-
-![Entry details](screenshots/entryDetails.jpeg)
-
-### Main screens
-
-Entries (list, balance, search / filter):
-
-![Entries](screenshots/spendlog.jpg)
-
-Overview (month summary, budgets on track):
-
-![Overview](screenshots/overview.jpg)
-
-Accounts (Cash / Card / Savings):
-
-![Accounts](screenshots/accounts.jpg)
 
 ## Project structure
 
@@ -138,40 +103,15 @@ app/src/main/java/com/adina/spendlog/
 ├── data/
 │   ├── AppContainer.kt
 │   ├── Mappers.kt
-│   ├── local/
-│   │   ├── Entities.kt
-│   │   ├── Daos.kt
-│   │   └── SpendLogDatabase.kt
-│   └── repository/
-│       ├── FinanceRepository.kt
-│       └── OfflineFinanceRepository.kt
+│   ├── auth/AuthRepository.kt
+│   ├── local/ (Entities, Daos, SpendLogDatabase)
+│   ├── remote/ (RatesApi, DTOs)
+│   └── repository/ (Finance, Rates)
 ├── model/
-│   ├── Models.kt
-│   ├── FinanceRules.kt
-│   └── Validation.kt
-└── ui/
-    ├── SpendLogApp.kt
-    ├── TransactionsScreen.kt
-    ├── TransactionDetailScreen.kt
-    ├── TransactionFormScreen.kt
-    ├── OverviewScreen.kt
-    ├── CategoryHistoryScreen.kt
-    ├── AccountsScreen.kt
-    ├── navigation/Routes.kt
-    ├── theme/Theme.kt
-    ├── viewmodel/
-    │   ├── AppViewModelProvider.kt
-    │   ├── SpendLogViewModel.kt
-    │   └── TransactionFormViewModel.kt
-    └── components/
-        ├── EmptyState.kt
-        ├── FilterBar.kt
-        ├── ChoiceChipRow.kt
-        ├── HeroCard.kt
-        ├── TransactionCard.kt
-        ├── AccountCard.kt
-        ├── AccountPicker.kt
-        ├── BudgetCard.kt
-        ├── MonthHistoryCard.kt
-        └── Dialogs.kt
+├── work/RatesSyncWorker.kt
+└── ui/ (screens, auth, components, viewmodel, theme)
 ```
+
+## Screenshots
+
+See `screenshots/` for midterm UI captures (budgets, entries, overview, accounts).

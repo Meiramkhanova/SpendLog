@@ -5,35 +5,57 @@ import androidx.lifecycle.viewModelScope
 import com.adina.spendlog.data.repository.Rate
 import com.adina.spendlog.data.repository.RatesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-sealed interface RatesUiState {
-    object Loading : RatesUiState
-    data class Success(val rates: List<Rate>) : RatesUiState
-    data class Error(val message: String) : RatesUiState
-}
+data class RatesUiState(
+    val rates: List<Rate> = emptyList(),
+    val isLoading: Boolean = true,
+    val error: String? = null
+)
 
 class RatesViewModel(private val repository: RatesRepository) : ViewModel() {
 
-    private val _state = MutableStateFlow<RatesUiState>(RatesUiState.Loading)
-    val state: StateFlow<RatesUiState> = _state.asStateFlow()
+    private val isRefreshing = MutableStateFlow(false)
+    private val error = MutableStateFlow<String?>(null)
+
+    val state: StateFlow<RatesUiState> = combine(
+        repository.rates,
+        isRefreshing,
+        error
+    ) { rates, refreshing, err ->
+        RatesUiState(
+            rates = rates,
+            isLoading = refreshing && rates.isEmpty(),
+            error = err
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = RatesUiState()
+    )
 
     init {
-        load()
+        refresh()
     }
 
-    fun retry() {
-        load()
-    }
+    fun retry() = refresh()
 
-    private fun load() {
-        _state.value = RatesUiState.Loading
+    fun refresh() {
         viewModelScope.launch {
-            repository.getRates()
-                .onSuccess { rates -> _state.value = RatesUiState.Success(rates) }
-                .onFailure { e -> _state.value = RatesUiState.Error(e.message ?: "Could not load rates") }
+            isRefreshing.value = true
+            error.value = null
+            repository.refresh()
+                .onFailure { e ->
+                    // если кэш пуст — покажем ошибку; если есть кэш — оставим данные
+                    if (state.value.rates.isEmpty()) {
+                        error.value = e.message ?: "Could not load rates"
+                    }
+                }
+            isRefreshing.value = false
         }
     }
 }

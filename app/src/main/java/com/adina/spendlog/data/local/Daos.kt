@@ -73,3 +73,16 @@ interface BudgetDao {
     @Delete
     suspend fun delete(budget: BudgetEntity)
 }
+
+@Dao
+interface RateDao {
+
+    @Query("SELECT * FROM rates ORDER BY code")
+    fun observeAll(): Flow<List<RateEntity>>
+
+    @Upsert
+    suspend fun upsertAll(rates: List<RateEntity>)
+
+    @Query("DELETE FROM rates")
+    suspend fun clear()
+}

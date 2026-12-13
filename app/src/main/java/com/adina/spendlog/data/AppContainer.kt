@@ -26,7 +26,10 @@ class AppContainer(context: Context) {
         .build()
         .create(RatesApi::class.java)
 
-    val ratesRepository = RatesRepository(ratesApi)
+    val ratesRepository = RatesRepository(
+        api = ratesApi,
+        rateDao = database.rateDao()
+    )
 
     val authRepository = AuthRepository()
 }

@@ -41,3 +41,11 @@ data class BudgetEntity(
     @PrimaryKey val category: String,
     val monthlyLimit: Double
 )
+
+@Entity(tableName = "rates")
+data class RateEntity(
+    @PrimaryKey val code: String,
+    val value: Double,
+    val baseCode: String,
+    val updatedAtMillis: Long
+)
