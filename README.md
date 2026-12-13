@@ -1,100 +1,150 @@
-# SpendLog — End-term (Kotlin + Jetpack Compose)
+# SpendLog
 
-Personal expense & income tracker with **Firebase Authentication**, **Guest / Authenticated roles**, **Retrofit + Room offline cache** for exchange rates, **WorkManager** background sync, and **notifications**.
+## 1. Application name, purpose, and description
 
-## Purpose
+**SpendLog** is an Android personal finance app built with **Kotlin** and **Jetpack Compose**.
 
-Keep a money diary on device: wallets, transactions, budgets, and KZT exchange rates — with offline access to cached rates and role-based editing.
+**Purpose:** help the user track income and expenses by wallet (Cash / Card / Savings), set monthly category budgets, and check exchange rates against KZT — with offline access and role-based editing.
 
-## Features
+**Description:** the app stores finance data locally in Room, authenticates users with Firebase, loads live FX rates via Retrofit, caches rates in Room, syncs rates in the background with WorkManager, and notifies when a background sync succeeds.
 
-### Core finance (midterm +)
-1. **Entries** — search / filter; add, edit, delete; undo on delete (authenticated).
-2. **Overview** — month summary, 6-month history, category budgets.
-3. **Accounts** — Cash / Card / Savings; CRUD with money rules.
-4. **Room** — accounts, transactions, budgets; UI via `Flow`.
+---
 
-### End-term
-5. **Auth (Firebase)** — sign-up, sign-in, logout; session survives restart.
-6. **Roles**
-   - **Guest** — browse Entries / Overview / Accounts / Rates (read-only); no add/edit/delete.
-   - **Authenticated** — full CRUD.
-7. **Profile** — remote Firebase `email` + `uid`; logout or sign-in from guest.
-8. **Rates (Retrofit)** — live FX vs KZT; cached in Room; Refresh; offline shows last cache.
-9. **Migration** — Room DB v1 → v2 adds `rates` table without wiping finance data.
-10. **WorkManager** — daily rates sync when network is available (`RatesSyncWorker`).
-11. **Notifications** — channel `rates_sync`; `POST_NOTIFICATIONS` requested on Android 13+.
+## 2. Implemented features
 
-## How to test roles
+### Finance
+- **Entries** — list, search, filter by kind; add / edit / delete; undo after delete
+- **Overview** — current month income/expense/net, 6-month history chart, category budgets with over-limit highlighting
+- **Accounts** — Cash / Card / Savings wallets; create / edit / delete with money rules
+- **Entry detail** & **category history** screens
+- Input validation, loading / empty / success / error feedback (snackbars, form errors)
 
-1. **Continue as guest** → open Accounts / Overview → no Add/Edit/Delete.
-2. Profile → **Sign in** / create account.
-3. Full CRUD works; Profile shows email + uid.
-4. Kill app → reopen → still signed in.
-5. **Log out** → auth screen again.
+### Authentication & roles
+- Firebase **sign-up**, **sign-in**, **logout**
+- Session preserved across app restarts
+- **Profile** with remotely retrieved Firebase `email` and `uid`
+- **Guest** and **Authenticated** roles (see section 3)
 
-## How to test rates + offline
+### Network & cache
+- Exchange rates from a free REST API (`open.er-api.com`, base KZT) via Retrofit + Coroutines
+- Rates cached in Room; UI reads from Room via Flow
+- Automatic refresh when opening Rates; manual **Refresh** button
+- Loading, network error, and **Retry** handling
 
-1. Open **Rates** with internet → list appears; tap **Refresh**.
-2. Enable airplane mode → reopen Rates → previous rates still shown.
-3. (Optional) After a successful background sync you may see notification *Exchange rates updated* (daily; needs notification permission).
+### Offline, sync, background
+- Finance CRUD works fully offline (Room)
+- Previously fetched rates remain available offline
+- Room Migration 1→2 adds `rates` without wiping finance data
+- **WorkManager** daily rates sync when network is connected; retries on failure
+- Notification *Exchange rates updated* after successful background sync
+- Notification channel + runtime `POST_NOTIFICATIONS` (Android 13+)
 
-## Firebase setup
+---
 
-1. Firebase project with Android app `com.adina.spendlog`.
-2. `app/google-services.json` present.
-3. Authentication → Email/Password enabled.
+## 3. Guest and authenticated user functionality
 
-## Architecture
+| | Guest | Authenticated |
+|---|---|---|
+| Browse Entries / Overview / Accounts / Rates | ✅ | ✅ |
+| View Profile | Guest message + Sign in | Email + UID |
+| Add / edit / delete entries, accounts, budgets | ❌ | ✅ |
+| Undo delete | ❌ | ✅ |
+| Log out | — | ✅ |
+
+Restricted actions are hidden in the UI and blocked in ViewModels (`requireAuth` / `currentUser` check). Auth errors (wrong password, weak password, etc.) are shown on the auth screen.
+
+---
+
+## 4. Screenshots
+
+### Auth
+<p>
+  <img src="screenshots/signIn.jpg" width="240" alt="Sign in" />
+  <img src="screenshots/signUp.jpg" width="240" alt="Sign up" />
+</p>
+
+### Profile
+<p>
+  <img src="screenshots/Profile.jpg" width="240" alt="Profile (authenticated)" />
+  <img src="screenshots/ProfileAsGuest.jpg" width="240" alt="Profile (guest)" />
+</p>
+
+### Rates
+<p>
+  <img src="screenshots/rates.jpg" width="240" alt="Exchange rates" />
+</p>
+
+### Entries
+<p>
+  <img src="screenshots/spendlog.jpg" width="240" alt="Entries" />
+  <img src="screenshots/catalogFilter.png" width="240" alt="Entries with filters" />
+  <img src="screenshots/entryDetails.jpeg" width="240" alt="Entry detail" />
+</p>
+
+### Overview & category history
+<p>
+  <img src="screenshots/overview.jpg" width="240" alt="Overview" />
+  <img src="screenshots/overviewOverConsumption.jpeg" width="240" alt="Overview over budget" />
+  <img src="screenshots/categoryHistory.jpeg" width="240" alt="Category history" />
+</p>
+
+### Accounts
+<p>
+  <img src="screenshots/accounts.jpg" width="240" alt="Accounts" />
+</p>
+
+---
+
+## 5. Offline, network, notifications, and background tasks
+
+### Network integration
+- **API:** `GET https://open.er-api.com/v6/latest/KZT`
+- **Stack:** Retrofit + Gson + Coroutines
+- Response DTO (`ExchangeRatesResponse`) → `RateEntity` (Room) → domain `Rate` for UI
+- On failure with empty cache → error + Retry; with cache → keep showing cached rates
+
+### Offline functionality
+- **Finance:** accounts, transactions, budgets stored in Room; app usable without internet
+- **Rates:** last successful fetch stored in Room; visible offline until a new refresh succeeds
+
+### Notifications
+- Channel id: `rates_sync` (“Rates sync”)
+- Shown after a successful `RatesSyncWorker` run: title *SpendLog*, text *Exchange rates updated*
+- `POST_NOTIFICATIONS` declared in the manifest and requested at runtime on API 33+
+
+### Background tasks
+- `RatesSyncWorker` (WorkManager): periodic (1 day), constraint `NetworkType.CONNECTED`
+- On success → refresh rates into Room → show notification
+- On failure → `Result.retry()`
+
+---
+
+## 6. Technologies and architecture
+
+### Technologies
+- Kotlin, Jetpack Compose, Material 3, Navigation Compose
+- ViewModel, StateFlow, `collectAsStateWithLifecycle`, Coroutines, Flow
+- Room (+ KSP, schema export, Migration 1→2)
+- Retrofit, Gson
+- Firebase Authentication
+- WorkManager
+
+### Architecture (MVVM + Repository)
 
 ```
-UI (Compose)
-  → ViewModels (StateFlow, collectAsStateWithLifecycle)
+UI (Compose screens)
+  → ViewModels (StateFlow)
     → Repositories
-      → Room (local)  |  Retrofit / Firebase (remote)
+      → Local: Room DAOs
+      → Remote: Retrofit RatesApi / Firebase Auth
 WorkManager → RatesRepository.refresh() → Notification
 ```
 
-- **MVVM + Repository**; manual DI: `SpendLogApplication` → `AppContainer` → ViewModel factory.
-- Network DTO (`ExchangeRatesResponse`) → `RateEntity` → domain `Rate`.
-- Finance: Entity ↔ domain via `Mappers.kt`.
+- Manual DI: `SpendLogApplication` → `AppContainer` → `AppViewModelProvider`
+- Separation: network DTOs, Room entities, domain models (`Mappers.kt`)
+- UI observes Room via Flow so lists update automatically after writes
 
-## Screens
-
-| Route | Screen |
-|---|---|
-| auth | Sign in / Sign up / Continue as guest |
-| `transactions` | Entries |
-| `overview` | Overview + budgets |
-| `accounts` | Wallets |
-| `rates` | Exchange rates (cached) |
-| `profile` | User info / guest CTA |
-| `transaction/{id}` | Detail |
-| `transaction_form` | New / edit entry |
-| `category/{category}` | Category history |
-
-## Tech stack
-
-- Kotlin, Jetpack Compose, Material 3, Navigation
-- ViewModel, StateFlow, Coroutines, Flow
-- Room + KSP (schema export + Migration 1→2)
-- Retrofit + Gson
-- Firebase Auth
-- WorkManager
-- Gradle / AGP — see project files; JDK 17
-
-## How to run
-
-1. Open folder in **Android Studio** → Gradle Sync.
-2. Emulator or device → Run `app`.
-3. Allow notifications when prompted (Android 13+).
-
-```bash
-gradlew.bat assembleDebug
-gradlew.bat installDebug
-```
-
-## Project structure
+### Project structure
 
 ```
 app/src/main/java/com/adina/spendlog/
@@ -103,15 +153,44 @@ app/src/main/java/com/adina/spendlog/
 ├── data/
 │   ├── AppContainer.kt
 │   ├── Mappers.kt
-│   ├── auth/AuthRepository.kt
-│   ├── local/ (Entities, Daos, SpendLogDatabase)
-│   ├── remote/ (RatesApi, DTOs)
-│   └── repository/ (Finance, Rates)
+│   ├── auth/
+│   ├── local/          # Entities, DAOs, Database
+│   ├── remote/         # RatesApi, DTOs
+│   └── repository/
 ├── model/
 ├── work/RatesSyncWorker.kt
-└── ui/ (screens, auth, components, viewmodel, theme)
+└── ui/                 # screens, auth, components, viewmodel, theme
 ```
 
-## Screenshots
+---
 
-See `screenshots/` for midterm UI captures (budgets, entries, overview, accounts).
+## 7. Installation and configuration
+
+### Requirements
+- Android Studio (recent stable)
+- JDK 17
+- Emulator or device (API 26+)
+- Internet for first rates fetch and Firebase auth
+
+### Firebase
+1. Firebase Console → project with Android app package `com.adina.spendlog`
+2. Enable **Authentication → Email/Password**
+3. Place `app/google-services.json` in the project (already included for this app)
+
+### Run
+1. Open the project folder in Android Studio
+2. Gradle Sync
+3. Run the `app` configuration
+4. Allow notifications when prompted (Android 13+)
+
+```bash
+gradlew.bat assembleDebug
+gradlew.bat installDebug
+```
+
+### Quick test checklist
+1. Continue as guest → browse only (no Add/Edit/Delete)
+2. Sign up / Sign in → Profile shows email + uid → CRUD works
+3. Kill app → reopen → still signed in
+4. Rates online → Refresh; airplane mode → cached rates still shown
+5. Log out → auth screen again
