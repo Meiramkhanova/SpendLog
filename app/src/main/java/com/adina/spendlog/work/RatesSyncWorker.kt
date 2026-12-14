@@ -10,9 +10,9 @@ import androidx.work.WorkerParameters
 import com.adina.spendlog.SpendLogApplication
 
 class RatesSyncWorker(
-    appContext: Context,
+    applicationContext: Context,
     params: WorkerParameters
-) : CoroutineWorker(appContext, params) {
+) : CoroutineWorker(applicationContext, params) {
 
     override suspend fun doWork(): Result {
         val app = applicationContext as SpendLogApplication

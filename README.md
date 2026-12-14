@@ -107,6 +107,12 @@ Guest sees browse-only UI (no Add / Log entry). Authenticated users get full CRU
   <img src="screenshots/Rates.jpg" width="240" alt="Exchange rates with Refresh" />
 </p>
 
+### Notification (after WorkManager rates sync)
+
+<p>
+  <img src="screenshots/notification.jpg" width="280" alt="SpendLog notification — Exchange rates updated" />
+</p>
+
 ### Profile
 
 <p>
@@ -118,7 +124,6 @@ Guest sees browse-only UI (no Add / Log entry). Authenticated users get full CRU
 
 <p>
   <img src="screenshots/spendlog.jpg" width="240" alt="Entries list" />
-
 </p>
 
 ---
